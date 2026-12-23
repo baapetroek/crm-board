@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>CRM · Учебный показ</title>
+<meta name="version" content="23.12.2026, выпуск 1">
+<link rel="stylesheet" href="app.css?v=1798057571990">
+<style>
+#fb textarea,#fb select{box-sizing:border-box;width:100%;min-height:44px;font:inherit;padding:8px 10px;margin:4px 0 12px}
+#fb button,#fb a,#fb-open{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;font:600 15px system-ui,sans-serif;border:1px solid #00665b;border-radius:8px;background:#fff;color:#00665b;cursor:pointer;text-decoration:none}
+#fb-open,#fb .main{background:#00665b;color:#fff}
+#fb-open{position:fixed;left:12px;bottom:12px;z-index:2147483000;box-shadow:0 2px 10px #0005}
+#fb{box-sizing:border-box;width:min(30rem,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border:1px solid #9ab;border-radius:12px;padding:16px;font:15px/1.45 system-ui,sans-serif;color:#18303a;background:#fff;color-scheme:light}
+#fb::backdrop{background:#0007}
+#fb h2{margin:0 0 6px;font-size:20px}
+#fb .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+#fb [role=status]{min-height:1.5em;margin:8px 0 0}
+body.demo{padding-bottom:68px}
+body.demo aside[role=dialog]{padding-bottom:72px}
+@media print{#fb-open{display:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="app.js?v=1798057571990"></script>
+<script>
+document.body.classList.add('demo');
+document.addEventListener('DOMContentLoaded', () => feedback(document.querySelector('meta[name=version]').content));
+
+function feedback(version) {
+  const open = document.createElement('button'); open.id = 'fb-open'; open.type = 'button'; open.textContent = 'Оставить отзыв';
+  const d = document.createElement('dialog'); d.id = 'fb'; d.setAttribute('aria-labelledby', 'fb-h');
+  d.innerHTML = `<h2 id="fb-h">Оставить отзыв</h2><p id="fb-where"></p>
+<label>Удобно ли пользоваться?<select id="fb-mark"><option value="">Не выбрано</option><option>5 — удобно</option><option>4 — в целом удобно</option><option>3 — терпимо</option><option>2 — неудобно</option><option>1 — непонятно</option></select></label>
+<label>Что неудобно, непонятно или чего не хватает?<textarea id="fb-text" rows="5" maxlength="1200"></textarea></label>
+<p>Отзыв уйдёт сообщением: выберите в мессенджере того, кто прислал вам ссылку.</p>
+<div class="row"><button type="button" class="main" id="fb-share">Отправить</button><a id="fb-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a><a id="fb-tg" target="_blank" rel="noopener noreferrer">Telegram</a><button type="button" id="fb-copy">Скопировать</button><button type="button" id="fb-close">Закрыть</button></div>
+<p role="status" id="fb-status"></p>`;
+  document.body.append(open, d);
+  const $ = (id) => document.getElementById(id);
+  let where = '';
+  const text = () => ['Отзыв о CRM (учебный показ)', where, 'Оценка: ' + ($('fb-mark').value || 'не выбрана'), $('fb-text').value.trim(), 'Версия: ' + version + ', экран ' + innerWidth + '×' + innerHeight].join('\n');
+  const site = location.origin + location.pathname;
+  const ready = () => { if ($('fb-text').value.trim() || $('fb-mark').value) return true; $('fb-status').textContent = 'Поставьте оценку или напишите пару слов.'; $('fb-text').focus(); return false; };
+  open.onclick = () => {
+    const role = [...document.querySelectorAll('#root select')].find((s) => /роль/i.test((s.labels && s.labels[0] && s.labels[0].textContent) || ''));
+    const h1 = document.querySelector('#root h1');
+    where = 'Раздел: ' + (h1 ? h1.textContent.trim() : '—') + '. Роль: ' + (role ? role.selectedOptions[0].text : '—');
+    $('fb-where').textContent = where; $('fb-status').textContent = ''; d.showModal();
+  };
+  d.addEventListener('keydown', (e) => e.stopPropagation());
+  $('fb-close').onclick = () => d.close();
+  d.addEventListener('close', () => open.focus());
+  if (!navigator.share) $('fb-share').hidden = true, $('fb-share').style.display = 'none';
+  $('fb-share').onclick = async () => { if (!ready()) return; try { await navigator.share({ text: text() }); $('fb-status').textContent = 'Готово. Спасибо!'; } catch {} };
+  $('fb-wa').onclick = (e) => { if (!ready()) return e.preventDefault(); e.currentTarget.href = 'https://wa.me/?text=' + encodeURIComponent(text()); };
+  $('fb-tg').onclick = (e) => { if (!ready()) return e.preventDefault(); e.currentTarget.href = 'https://t.me/share/url?url=' + encodeURIComponent(site) + '&text=' + encodeURIComponent(text()); };
+  for (const id of ['fb-wa', 'fb-tg']) $(id).href = '#', $(id).setAttribute('role', 'button');
+  $('fb-copy').onclick = async () => { if (!ready()) return; try { await navigator.clipboard.writeText(text()); $('fb-status').textContent = 'Скопировано. Вставьте в сообщение тому, кто прислал ссылку.'; } catch { $('fb-status').textContent = 'Не удалось скопировать: выделите текст вручную.'; } };
+}
+</script>
+</body>
+</html>
