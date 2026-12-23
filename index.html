@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex,nofollow">
+<title>CRM — ход проекта</title>
+<style>
+:root{--bg:#fff;--fg:#14171c;--mut:#5d6672;--line:#e3e6ea;--card:#f6f7f9;--acc:#ffd84a;--accfg:#14171c;--red:#d12c2c;--redbg:#fde9e9;--ok:#1d7a46;--warn:#8a5a00;--warnbg:#fff4d6;--p2:#8a5a00;--p3:#5d6672;--code:#eef0f3}
+@media (prefers-color-scheme:dark){:root{--bg:#101215;--fg:#eceef1;--mut:#9aa3ae;--line:#2a2f36;--card:#181b20;--redbg:#3a1a1a;--red:#ff7b7b;--ok:#6fd49a;--warn:#ffd84a;--warnbg:#33290c;--p2:#ffd84a;--p3:#9aa3ae;--code:#22262c}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit;text-decoration-color:var(--mut);text-underline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px 48px}
+header.top{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:22px;margin:0;font-weight:800}
+h2{font-size:17px;margin:0 0 10px;font-weight:700}
+h3{font-size:14px;margin:0;font-weight:700}
+.note{color:var(--mut);font-size:13px;margin:2px 0 0}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 14px;border-radius:8px;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.6}
+.warn{background:var(--warnbg);color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 12px;margin:0 0 14px;font-weight:600}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 16px}
+.headline{font-size:18px;font-weight:700;margin:0 0 12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:var(--card);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:26px;line-height:1.1;font-weight:800}
+.stat.main b{display:inline-block;background:var(--acc);color:var(--accfg);padding:0 8px;border-radius:6px}
+.stat span{color:var(--mut);font-size:13px}
+.now{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.now>div{background:var(--card);border-radius:10px;padding:10px 12px}
+.now small{display:block;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.col{background:var(--card);border-radius:10px;padding:8px;min-width:0}
+.col>h3{display:flex;justify-content:space-between;padding:2px 4px 8px}
+.col>h3 span{color:var(--mut)}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px;word-wrap:break-word;overflow-wrap:anywhere}
+.card .t{font-weight:600}
+.card .m{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:12px;color:var(--mut)}
+.tag{display:inline-block;padding:0 6px;border-radius:5px;background:var(--code);font-size:12px;font-weight:700;color:var(--fg)}
+.tag.P1{background:var(--red);color:#fff}
+.tag.P2{background:var(--acc);color:var(--accfg)}
+.empty{color:var(--mut);font-size:13px;padding:4px}
+ul.l{margin:0;padding-left:20px}
+ul.l li{margin:0 0 4px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;white-space:nowrap}
+code{background:var(--code);padding:0 5px;border-radius:4px;font-size:12px}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.days .btn.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.journal{background:var(--card);border-radius:10px;padding:10px 14px;margin:0 0 12px;overflow-wrap:anywhere}
+.journal h4,.journal h5,.journal h6{margin:10px 0 4px}
+.journal p{margin:4px 0}
+.ev{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px;margin:0 0 4px}
+.ev time{color:var(--mut);white-space:nowrap}
+.sub{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+footer{color:var(--mut);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+.ov{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
+.ov[hidden],[hidden]{display:none!important}
+.dlg{width:100%;max-width:360px}
+.dlg label{display:block;margin:14px 0 0;font-weight:600;font-size:13px}
+.dlg input{width:100%;font:inherit;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.dlg .err{color:var(--red);min-height:1.5em;font-size:13px;margin:8px 0 0}
+@media (max-width:860px){.board{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.now{grid-template-columns:1fr}}
+@media (max-width:520px){.board{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="ov" id="ovLogin" hidden>
+ <form class="dlg" id="loginForm">
+  <h1>CRM — ход проекта</h1>
+  <p class="note">Введите пароль страницы. Данные хранятся на сервере только в зашифрованном виде.</p>
+  <label>Пароль<input type="password" id="pw" autocomplete="current-password" required></label>
+  <p class="err" id="pwErr"></p>
+  <button type="submit" class="btn pri" id="pwBtn">Войти</button>
+ </form>
+</div>
+
+<div class="wrap" id="page" hidden>
+ <header class="top">
+  <div><h1>CRM — ход проекта</h1><p class="note" id="upd"></p></div>
+  <button type="button" class="btn sm" id="logout">Выйти</button>
+ </header>
+ <p class="warn" id="stale" hidden></p>
+ <section class="box" id="secSummary" aria-label="Итог">
+  <p class="headline" id="headline"></p>
+  <div class="stats" id="stats"></div>
+ </section>
+ <section class="box" aria-label="Сейчас"><h2>Сейчас</h2><div class="now" id="now"></div></section>
+ <section class="box" aria-label="Доска задач">
+  <h2>Доска задач</h2>
+  <div class="filters">
+   <label>Исполнитель <select id="fOwner"></select></label>
+   <label>Приоритет <select id="fPrio"></select></label>
+  </div>
+  <div class="board" id="board"></div>
+ </section>
+ <section class="box" aria-label="Блокеры и вопросы"><h2>Блокеры и вопросы владельцу</h2><div id="blockers"></div></section>
+ <section class="box" aria-label="PR и ветки"><h2>PR и ветки crm-platform</h2><div class="tw" id="prs"></div><p class="sub">Ветки</p><div class="tw" id="branches"></div></section>
+ <section class="box" aria-label="Сводка за день"><h2>Сводка за день</h2><div class="days" id="days"></div><div id="day"></div></section>
+ <footer id="links"></footer>
+</div>
+<p class="note" id="msg" hidden style="padding:16px"></p>
+
+<script>
+"use strict";
+/*CORE-START*/
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const tob64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function keyFromPw(pw,enc){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(enc.salt),iterations:enc.iter,hash:"SHA-256"},k,{name:"AES-GCM",length:256},true,["decrypt"])}
+async function openWith(key,enc){const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(enc.iv)},key,b64(enc.ct));return JSON.parse(new TextDecoder().decode(pt))}
+/*CORE-END*/
+const $=id=>document.getElementById(id);
+const KK="crm-board-key-v1"; // только производный ключ и только до закрытия вкладки (sessionStorage); пароль не сохраняется
+const STALE_MS=2*3600*1000, REFRESH_MS=5*60*1000;
+let enc=null, curKey=null, data=null, checked=null, selDay=null;
+const F={owner:"",prio:""};
+
+/* безопасное построение DOM: данные только через textContent */
+function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)))}return e}
+function link(url,text){const u=String(url||"");if(!/^https:\/\//.test(u))return document.createTextNode(String(text));const a=h("a",null,text);a.href=u;a.rel="noopener";return a}
+function clear(e){while(e.firstChild)e.removeChild(e.firstChild);return e}
+
+const FM=new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const FT=new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"});
+const fmt=(s,f=FM)=>{const d=new Date(s);return isNaN(d)?"":f.format(d).replace(",","")};
+const WD=["вс","пн","вт","ср","чт","пт","сб"];
+function dayLabel(iso){const [y,m,d]=iso.split("-").map(Number);return WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()]+" "+String(d).padStart(2,"0")+"."+String(m).padStart(2,"0")}
+
+/* ключ и расшифровка */
+async function tryStored(){let raw=null;try{raw=sessionStorage.getItem(KK)}catch{}
+ if(!raw)return false;
+ try{const st=JSON.parse(raw);if(st.salt!==enc.salt||st.iter!==enc.iter){sessionStorage.removeItem(KK);return false}
+  const key=await crypto.subtle.importKey("raw",b64(st.k),{name:"AES-GCM"},false,["decrypt"]);
+  data=await openWith(key,enc);curKey=key;return true}
+ catch{try{sessionStorage.removeItem(KK)}catch{};return false}}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const pw=$("pw").value;$("pwErr").textContent="";$("pwBtn").disabled=true;$("pwBtn").textContent="Проверяю…";
+ try{const key=await keyFromPw(pw,enc);data=await openWith(key,enc);curKey=key;
+  try{sessionStorage.setItem(KK,JSON.stringify({salt:enc.salt,iter:enc.iter,k:tob64(await crypto.subtle.exportKey("raw",key))}))}catch{}
+  $("pw").value="";show()}
+ catch{$("pwErr").textContent="Неверный пароль"}finally{$("pwBtn").disabled=false;$("pwBtn").textContent="Войти"}});
+$("logout").onclick=()=>{try{sessionStorage.removeItem(KK)}catch{};curKey=null;data=null;location.reload()};
+
+/* загрузка */
+async function load(){
+ const r=await fetch("data.enc.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;
+ const d=await r.json();if(!d||!d.salt||!d.ct)throw 0;
+ try{const c=await fetch("checked.json?t="+Date.now(),{cache:"no-store"});checked=c.ok?(await c.json()).checked||null:null}catch{checked=null}
+ const same=enc&&enc.ct===d.ct;
+ enc=d;
+ if(curKey&&!same){try{data=await openWith(curKey,enc)}catch{curKey=null;data=null;try{sessionStorage.removeItem(KK)}catch{}
+   $("page").hidden=true;$("ovLogin").hidden=false;return false}}
+ return true}
+function show(){$("ovLogin").hidden=true;$("page").hidden=false;$("msg").hidden=true;render()}
+async function refresh(){try{if(await load()&&curKey&&data){$("msg").hidden=true;render()}}catch{if(data){$("stale").hidden=false;$("stale").textContent="Не удалось обновить данные, показаны последние загруженные."}}}
+function fail(t){$("msg").textContent=t;$("msg").hidden=false}
+
+/* простой markdown: заголовки, списки, жирный */
+function inline(parent,s){s.split(/(\*\*[^*]+\*\*)/).forEach(p=>{if(/^\*\*[^*]+\*\*$/.test(p))parent.append(h("b",null,p.slice(2,-2)));else if(p)parent.append(document.createTextNode(p))})}
+function md(text){const root=h("div");let ul=null;
+ for(const raw of String(text).split("\n")){const line=raw.replace(/\s+$/,"");
+  let m;
+  if((m=/^(#{1,6})\s+(.*)$/.exec(line))){ul=null;const lvl=Math.min(6,Math.max(4,m[1].length+2));const e=h("h"+lvl);inline(e,m[2]);root.append(e)}
+  else if((m=/^\s*[-*]\s+(.*)$/.exec(line))){if(!ul){ul=h("ul","l");root.append(ul)}const li=h("li");inline(li,m[1]);ul.append(li)}
+  else if(line.trim()===""){ul=null}
+  else{ul=null;const p=h("p");inline(p,line);root.append(p)}}
+ return root}
+
+/* отрисовка */
+function render(){
+ if(!data)return;
+ const M=data.manual||{},S=data.summary||{};
+ const gen=data.generatedAt;
+ const last=checked||gen;
+ $("upd").textContent="Данные от "+fmt(gen)+" (МСК)"+(checked?", проверено "+fmt(checked):"");
+ const age=last?Date.now()-new Date(last).getTime():0;
+ const st=$("stale");
+ if(last&&age>STALE_MS){st.hidden=false;st.textContent="Данные старше 2 часов: робот на ПК не обновлял. Последняя проверка "+fmt(last)+" (МСК)."}else st.hidden=true;
+ $("headline").textContent=M.headline||"";
+ const stats=clear($("stats"));
+ const mk=(v,t,main)=>h("div","stat"+(main?" main":""),h("b",null,v),h("span",null,t));
+ stats.append(mk((S.tasks_done||0)+" / "+(S.tasks_total||0),"задач готово",true),mk(S.prs_open||0,"открытых PR"),mk(S.blockers||0,"блокеров"),mk(S.questions||0,"вопросов владельцу"));
+ const R=M.relay||{};
+ clear($("now")).append(
+  h("div",null,h("small",null,"Ведущий Codex"),h("b",null,R.lead||"неизвестно"),h("div",null,"Задача: ",R.source?link(R.source,R.task||"—"):(R.task||"—"))),
+  h("div",null,h("small",null,"Штаб Claude"),h("div",null,M.hq_now||"—")));
+ renderLinks(M);renderBoard(M);renderBlockers(M);renderPRs();renderDays();
+}
+function renderLinks(M){const f=clear($("links"));(M.links||[]).forEach(l=>f.append(link(l.url,l.title)))}
+const TASKCOLS=[["todo","Сделать"],["doing","В работе"],["review","Проверка"],["done","Готово"]];
+function fillSel(id,vals,all,cur){const s=$(id);const was=cur;clear(s);s.append(new Option(all,""));vals.forEach(v=>s.append(new Option(v,v)));s.value=vals.includes(was)?was:""}
+function renderBoard(M){
+ const T=Array.isArray(M.tasks)?M.tasks:[];
+ fillSel("fOwner",[...new Set(T.map(t=>t.owner).filter(Boolean))].sort(),"Все",F.owner);
+ fillSel("fPrio",["P1","P2","P3"],"Все",F.prio);
+ F.owner=$("fOwner").value;F.prio=$("fPrio").value;
+ const L=T.filter(t=>(!F.owner||t.owner===F.owner)&&(!F.prio||t.priority===F.prio));
+ const b=clear($("board"));
+ for(const [s,name] of TASKCOLS){
+  const items=L.filter(t=>t.status===s).sort((a,c)=>String(a.priority).localeCompare(String(c.priority)));
+  const col=h("div","col",h("h3",null,name,h("span",null,items.length)));
+  if(!items.length)col.append(h("div","empty","Пусто"));
+  for(const t of items){
+   col.append(h("div","card",h("div","t",t.link?link(t.link,t.title):t.title),
+    h("div","m",h("code",null,t.id),h("span","tag "+(["P1","P2","P3"].includes(t.priority)?t.priority:""),t.priority||"—"),t.owner?h("span",null,t.owner):null,t.due?h("span",null,"срок "+t.due):null)))}
+  b.append(col)}
+}
+$("fOwner").onchange=()=>{F.owner=$("fOwner").value;renderBoard(data.manual||{})};
+$("fPrio").onchange=()=>{F.prio=$("fPrio").value;renderBoard(data.manual||{})};
+function renderBlockers(M){
+ const r=clear($("blockers"));
+ const B=M.blockers||[],Q=M.questions||[];
+ r.append(h("div","sub","Блокеры"));
+ if(B.length){const ul=h("ul","l");B.forEach(x=>ul.append(h("li",null,x)));r.append(ul)}else r.append(h("div","empty","Нет"));
+ r.append(h("div","sub","Вопросы владельцу"));
+ if(Q.length){const ul=h("ul","l");Q.forEach(q=>ul.append(h("li",null,q.link?link(q.link,q.text):q.text,q.to?" — "+q.to:"")));r.append(ul)}else r.append(h("div","empty","Нет"));
+}
+function table(head,rows){const t=h("table"),tr=h("tr");head.forEach(x=>tr.append(h("th",null,x)));t.append(h("thead",null,tr));const tb=h("tbody");rows.forEach(r=>{const x=h("tr");r.forEach(c=>x.append(h("td",null,c)));tb.append(x)});t.append(tb);return t}
+function renderPRs(){
+ const P=data.prs||[],B=data.branches||[];
+ clear($("prs")).append(P.length?table(["PR","Название","Статус","Обновлён","Последний комментарий"],
+  P.map(p=>[link(p.url,"#"+p.number),p.title,p.state,fmt(p.updatedAt),p.lastCommenter?p.lastCommenter+", "+fmt(p.lastCommentAt):"—"])):h("div","empty","PR нет"));
+ clear($("branches")).append(B.length?table(["Ветка","Последний коммит","sha","Сообщение"],
+  B.map(b=>[b.name,fmt(b.at),h("code",null,b.sha),b.text])):h("div","empty","Веток нет"));
+}
+function renderDays(){
+ const D=data.days||[];if(!D.length)return;
+ if(!selDay||!D.some(d=>d.date===selDay))selDay=D[0].date;
+ const bar=clear($("days"));
+ D.forEach(d=>{const n=d.commits.length+d.pr_events.length+d.hq.length+(d.journal?1:0);
+  const b=h("button","btn sm"+(d.date===selDay?" on":""),dayLabel(d.date)+(n?" · "+n:""));b.type="button";b.onclick=()=>{selDay=d.date;renderDays()};bar.append(b)});
+ const d=D.find(x=>x.date===selDay),r=clear($("day"));
+ r.append(h("div","sub","Итог дня (журнал штаба)"));
+ r.append(d.journal?h("div","journal",md(d.journal)):h("div","empty","Журнала за этот день нет"));
+ const ev=(at,...c)=>h("div","ev",h("time",null,fmt(at,FT)),h("div",null,...c));
+ r.append(h("div","sub","Коммиты crm-platform ("+d.commits.length+")"));
+ if(d.commits.length)d.commits.forEach(c=>r.append(ev(c.at,h("code",null,c.sha)," ",c.branch+": ",c.text," — "+c.author)));else r.append(h("div","empty","Нет"));
+ r.append(h("div","sub","События PR ("+d.pr_events.length+")"));
+ if(d.pr_events.length)d.pr_events.forEach(e=>r.append(ev(e.at,link(e.url,"#"+e.pr)," ",e.kind+": ",e.title," — "+e.who)));else r.append(h("div","empty","Нет"));
+ r.append(h("div","sub","Коммиты штаба crm-hq ("+d.hq.length+")"));
+ if(d.hq.length)d.hq.forEach(c=>r.append(ev(c.at,h("code",null,c.sha)," ",c.text)));else r.append(h("div","empty","Нет"));
+}
+
+/* старт и автообновление */
+load().then(async ok=>{if(!ok)return;if(await tryStored())show();else{$("ovLogin").hidden=false;setTimeout(()=>$("pw").focus(),50)}})
+ .catch(()=>fail("Данные ещё не опубликованы или не загрузились."));
+setInterval(refresh,REFRESH_MS);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&data)refresh()});
+</script>
+</body>
+</html>
