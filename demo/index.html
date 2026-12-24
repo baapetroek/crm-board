@@ -9,7 +9,7 @@
 <link rel="icon" href="data:,">
 <title>CRM · Учебный показ</title>
 <meta name="version" content="24.12.2026, выпуск 10">
-<link rel="stylesheet" href="app.css?v=1798121922386">
+<link rel="stylesheet" href="app.css?v=1798123590513">
 <style>
 #fb,#fb-open{box-sizing:border-box;position:fixed;left:12px;bottom:12px;z-index:2147483000;font:15px/1.4 system-ui,sans-serif}
 #fb *{box-sizing:border-box}
@@ -36,7 +36,11 @@
 #fb #fb-more{border:0;background:none;padding:0;text-decoration:underline;font-weight:400;font-size:13px}
 #fb [role=status]{margin:0}
 #fb[hidden],#fb [hidden],#fb-open[hidden]{display:none}
+#fb-fail{margin:0 0 6px}
+#fb #fb-why{margin:0 0 6px;font-weight:600;color:#8a1c13}
 #fb.kb #fb-marks,#fb.kb #fb-more{display:none}
+#fb.failed #fb-body{min-height:88px}
+#fb li button{display:flex;margin:6px 0 0}
 @media (max-width:600px){#fb{left:8px;right:8px;bottom:8px;width:auto;max-width:none;max-height:60vh}}
 body.demo{padding-bottom:68px}
 body.demo aside[role=dialog]{padding-bottom:72px}
@@ -45,14 +49,13 @@ body.demo aside[role=dialog]{padding-bottom:72px}
 </head>
 <body>
 <div id="root"></div>
-<script type="module" src="app.js?v=1798121922386"></script>
+<script type="module" src="app.js?v=1798123590513"></script>
 <script>
 document.body.classList.add('demo');
 document.addEventListener('DOMContentLoaded', () => feedback(document.querySelector('meta[name=version]').content));
 
 function feedback(version) {
   const bot = 'CRM_pek_feedback_bot';  // подставляет pack.mjs; пусто — без Telegram-бота
-  const web = '';  // адрес приёмника; пусто — писать прямо в панели некуда
   const el = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
   const button = (id, label, props) => el('button', { type: 'button', id, textContent: label, ...props });
   const link = (id, label, props) => el('a', { id, textContent: label, target: '_blank', rel: 'noopener noreferrer', href: '#', ...props });
@@ -83,8 +86,7 @@ function feedback(version) {
   const copy = button('fb-copy', 'Скопировать');
   const wa = link('fb-wa', 'WhatsApp');
   const tg = link('fb-tg', 'Telegram');
-  const share = button('fb-share', 'Отправить', { className: 'main', hidden: !navigator.share });
-  const toBot = bot ? link('fb-bot', web ? 'Telegram' : 'Написать в Telegram', { className: web ? '' : 'main grow' }) : null;
+  const toBot = bot ? link('fb-bot', 'Telegram') : null;
   const more = button('fb-more', 'Другие способы');
   const other = el('div', { id: 'fb-other', hidden: true });
   more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', 'fb-other');
@@ -95,26 +97,20 @@ function feedback(version) {
   const attach = button('fb-attach', 'Снимок'); attach.setAttribute('aria-label', 'Приложить снимок экрана');
   const chip = button('fb-unattach', 'Снимок приложен — убрать', { hidden: true });
   const send = button('fb-send', 'Отправить', { className: 'main grow' });
+  const why = el('p', { id: 'fb-why' });
+  const again = button('fb-retry', 'Повторить', { className: 'main grow' });
+  const toBotNow = bot ? link('fb-fail-bot', 'Написать в Telegram', { className: 'grow' }) : null;
+  const fail = el('div', { id: 'fb-fail', hidden: true }, why, el('div', { className: 'row' }, again, ...(toBotNow ? [toBotNow] : [])));
+  fail.setAttribute('role', 'alert');
 
-  if (web) {
-    other.append(el('div', { className: 'row' }, ...(toBot ? [toBot] : [tg]), wa, copy));
-    body.append(feed, other);
-    foot.append(marks, field, el('div', { className: 'row' }, attach, chip, send), file, status, care, more);
-  } else if (bot) {
-    const note = el('p', { textContent: 'Отзыв уйдёт сообщением: выберите в мессенджере того, кто прислал вам ссылку.' });
-    other.append(marks, field, note, el('div', { className: 'row' }, wa, copy));
-    body.append(el('div', { className: 'row' }, toBot), el('p', { textContent: 'Отзыв придёт прямо разработчикам, можно приложить снимок экрана.' }), other);
-    foot.append(status, care, more);
-  } else {
-    const note = el('p', { textContent: 'Отзыв уйдёт сообщением: выберите в мессенджере того, кто прислал вам ссылку.' });
-    body.append(marks, field, note, el('div', { className: 'row' }, share, wa, tg, copy));
-    foot.append(status, care);
-  }
+  other.append(el('div', { className: 'row' }, ...(toBot ? [toBot] : [tg]), wa, copy));
+  body.append(feed, other);
+  foot.append(fail, marks, field, el('div', { className: 'row' }, attach, chip, send), file, status, care, more);
   document.body.append(open, panel);
 
   // Черновик и неотправленное переживают обновление страницы (только эта вкладка); снимок не хранится.
   const DRAFT = 'crm-fb-draft';
-  let mark = '', photo = '', preparing = null, sending = false, picked = 0;
+  let mark = '', photo = '', preparing = null, sending = false, picked = 0, editing = null;
   const messages = [];
   const unsent = () => messages.filter((m) => m.state !== 'sent');
   const badge = () => { open.textContent = field.value.trim() || mark || photo || unsent().length ? 'Оставить отзыв · черновик' : 'Оставить отзыв'; };
@@ -142,9 +138,10 @@ function feedback(version) {
       version: (version.match(/выпуск\s*(\d+(?:\.\d+){0,2})/i)?.[1] || 'x').replace(/\./g, '-'),
     };
   };
-  if (toBot) {
-    const aim = () => { const c = codes(); toBot.href = 'https://t.me/' + bot + '?start=' + `s-${c.section}_r-${c.role}_v-${c.version}`.slice(0, 64); };
-    toBot.onclick = toBot.onpointerdown = toBot.onfocus = aim;
+  for (const to of [toBot, toBotNow]) {
+    if (!to) continue;
+    const aim = () => { const c = codes(); to.href = 'https://t.me/' + bot + '?start=' + `s-${c.section}_r-${c.role}_v-${c.version}`.slice(0, 64); };
+    to.onclick = to.onpointerdown = to.onfocus = aim;
     aim();
   }
   const where = () => {
@@ -154,48 +151,70 @@ function feedback(version) {
   const text = () => ['Отзыв о CRM (учебный показ)', where(), 'Оценка: ' + (mark ? mark + ' — ' + MARKS[mark] : 'не выбрана'), field.value.trim(), 'Версия: ' + version + ', экран ' + innerWidth + '×' + innerHeight].join('\n');
   const site = location.origin + location.pathname;
   const ready = () => { if (field.value.trim() || mark) return true; say('Поставьте оценку или напишите пару слов.'); field.focus(); return false; };
-  share.onclick = async () => { if (!ready()) return; try { await navigator.share({ text: text() }); say('Готово. Спасибо!'); } catch {} };
   wa.onclick = (e) => { if (!ready()) return e.preventDefault(); wa.href = 'https://wa.me/?text=' + encodeURIComponent(text()); };
   tg.onclick = (e) => { if (!ready()) return e.preventDefault(); tg.href = 'https://t.me/share/url?url=' + encodeURIComponent(site) + '&text=' + encodeURIComponent(text()); };
   wa.setAttribute('role', 'button'); tg.setAttribute('role', 'button');
   copy.onclick = async () => { if (!ready()) return; try { await navigator.clipboard.writeText(text()); say('Скопировано. Вставьте в сообщение тому, кто прислал ссылку.'); } catch { say('Не удалось скопировать: выделите текст вручную.'); } };
 
-  // Отправка из панели.
+  // Отправка из панели. Приёмник — на ПК разработчиков, его адрес меняется и лежит рядом со страницей.
   const WHY = {
-    limit: 'Сегодня отзывов слишком много. Напишите через «Другие способы».',
-    photo_limit: 'Снимки сегодня не принимаются: отправьте отзыв без снимка.',
+    limit: 'Сегодня отзывов слишком много.',
+    rate: 'Слишком много отзывов подряд, попробуйте позже.',
     big: 'Отзыв или снимок слишком большой.',
-    busy: 'Приёмник занят. Нажмите «Повторить».',
+    busy: 'Приёмник занят, повторите через минуту.',
   };
+  async function receiver() {
+    try {
+      const response = await fetch('feedback.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      const url = (await response.json()).url;
+      return /^https:\/\/[a-z0-9]+(-[a-z0-9]+)*\.trycloudflare\.com$/.test(url) ? url : '';
+    } catch { return ''; }
+  }
+  // Поле «держит» неотправленный отзыв: та же отправка идёт с тем же номером и не задваивается.
+  const same = (m) => field.value.trim() === m.text && mark === m.mark && photo === (m.photo || '');
+  const clear = () => { field.value = ''; setMark(''); setPhoto(''); };
+  function broken(reason) {
+    const left = messages.filter((m) => m.state === 'failed');
+    fail.hidden = !left.length;
+    panel.classList.toggle('failed', !!left.length);
+    why.textContent = left.length ? ('Сейчас не отправилось. ' + reason).trim() : '';
+  }
   function show(m) {
     if (!m.node) { m.node = el('li'); feed.append(m.node); }
-    const about = [m.mark && 'оценка ' + m.mark, (m.photo || m.hadPhoto) && (m.photo || m.state === 'sent' ? 'снимок' : 'снимок не сохранился')].filter(Boolean).join(', ');
-    const state = { sending: 'отправляется', sent: 'получено', failed: 'не отправлено' }[m.state];
+    const about = [m.mark && 'оценка ' + m.mark, (m.photo || m.hadPhoto) && (m.lost ? 'снимок не принят' : m.photo || m.state === 'sent' ? 'снимок' : 'снимок не сохранился')].filter(Boolean).join(', ');
+    const state = { sending: 'отправляется', sent: 'получено, № ' + m.number, failed: 'не отправлено' }[m.state];
     m.node.dataset.state = m.state;
-    m.node.replaceChildren(m.text || 'Без текста', el('small', { textContent: (about ? about + ' · ' : '') + state }));
-    if (m.state === 'failed') m.node.append(button('', 'Повторить', { className: 'fb-retry', onclick: () => deliver(m) }));
+    const retry = m.state === 'failed' && el('button', { type: 'button', textContent: 'Повторить', onclick: () => deliver(m) });
+    m.node.replaceChildren(m.text || 'Без текста', el('small', { textContent: (about ? about + ' · ' : '') + state }), ...(retry ? [retry] : []));
     m.node.scrollIntoView({ block: 'nearest' });
   }
   async function deliver(m) {
     if (m.state === 'sending') return;
-    m.state = 'sending'; show(m); say('Отправляется…');
-    const { id, section, role, version, mark, text, photo = '' } = m;
+    m.state = 'sending'; show(m); say('Отправляется…'); broken('');
+    const { id, section, role, version, mark: score, text: value, photo: picture = '' } = m;
     let answer;
     try {
-      // text/plain — без предварительного запроса CORS; повтор с тем же id приёмник не задваивает.
-      const response = await fetch(web, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
-        signal: AbortSignal.timeout(60000), body: JSON.stringify({ action: 'send', id, section, role, version, mark, text, photo }) });
-      answer = await response.json();
+      const url = await receiver();
+      if (url) {
+        // text/plain — без предварительного запроса CORS; повтор с тем же id приёмник не задваивает.
+        const response = await fetch(url + '/feedback', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+          signal: AbortSignal.timeout(picture ? 95000 : 10000), body: JSON.stringify({ action: 'send', id, section, role, version, mark: score, text: value, photo: picture }) });
+        answer = await response.json();
+      }
     } catch {}
-    if (answer && answer.ok === true) {
-      m.state = 'sent'; m.hadPhoto = m.hadPhoto || !!photo; m.photo = '';
-      say('Отзыв получен, спасибо');
+    if (answer && answer.ok === true && Number.isInteger(answer.number)) {
+      if (editing === m) { if (same(m)) clear(); editing = null; }
+      m.state = 'sent'; m.number = answer.number; m.hadPhoto = m.hadPhoto || !!picture; m.photo = ''; m.lost = !!answer.photo_lost;
+      say(`Отзыв принят, № ${m.number}. Спасибо` + (m.lost ? '. Снимок не сохранён: запас снимков закончился, текст получен.' : ''));
+      show(m); broken(''); save();
     } else {
-      m.state = 'failed';
-      say(WHY[answer && answer.error] || 'Не отправлено. Нажмите «Повторить» или напишите через «Другие способы».');
+      m.state = 'failed'; say('');
+      // Текст возвращается в поле, если человек ещё не начал следующий.
+      if (!field.value && !mark && !photo) { field.value = m.text; setMark(m.mark); setPhoto(m.photo || ''); editing = m; }
+      show(m); broken(WHY[answer && answer.error] || ''); save();
     }
-    show(m); save();
   }
+  const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((n) => n.toString(16).padStart(2, '0')).join('');
   async function submit() {
     if (sending) return;
     sending = true;
@@ -203,13 +222,17 @@ function feedback(version) {
       await preparing;
       const value = field.value.trim();
       if (!value && !mark && !photo) { say('Напишите пару слов, поставьте оценку или приложите снимок.'); field.focus(); return; }
-      const id = [...crypto.getRandomValues(new Uint8Array(16))].map((n) => n.toString(16).padStart(2, '0')).join('');
-      const m = { id, ...codes(), mark, text: value, photo };
-      messages.push(m);
-      field.value = ''; setMark(''); setPhoto(''); save();
+      // Тот же текст — та же отправка; другой — новый отзыв, прежний остаётся в ленте со своим «Повторить».
+      let m = editing && same(editing) ? editing : null;
+      if (m && m.state === 'sending') return;
+      if (!m) { editing = null; m = { id: newId(), ...codes(), mark, text: value, photo }; messages.push(m); clear(); }
+      save();
       deliver(m);
     } finally { sending = false; }
   }
+  again.onclick = async () => {
+    for (const m of messages.filter((x) => x.state === 'failed')) await deliver(m);
+  };
   function setPhoto(value) { photo = value; chip.hidden = !value; attach.hidden = !!value; }
   async function shrink(source) {
     const image = await createImageBitmap(source);
@@ -221,7 +244,7 @@ function feedback(version) {
       paint.drawImage(image, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.85, 0.65]) {
         const data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
-        if (data.length * 3 / 4 <= 1.5 * 1024 * 1024) return data;
+        if (data.length <= 660 * 1024) return data;  // тело запроса ≈ 660 КБ: при 8 КБ/с меньше 90 с
       }
     }
     throw new Error('big');
@@ -236,22 +259,22 @@ function feedback(version) {
     say('Готовим снимок…');
     preparing = shrink(source).then((data) => { if (turn === picked) { setPhoto(data); say(''); save(); } }, () => { say('Не удалось прочитать снимок. Приложите картинку PNG или JPEG.'); });
   };
-  field.oninput = save;
+  field.oninput = () => { if (editing && !field.value && !mark && !photo) editing = null; save(); };
 
   // Пока панель открыта, страницу можно прокрутить так, чтобы закрытые ею строки оказались выше неё.
   new ResizeObserver(() => { document.body.style.paddingBottom = panel.hidden ? '' : panel.offsetHeight + 24 + 'px'; }).observe(panel);
   // Панель не модальная: экран под ней работает, фокус не заперт.
   const collapse = () => { panel.hidden = true; open.hidden = false; open.setAttribute('aria-expanded', 'false'); badge(); open.focus(); };
   open.onclick = () => {
-    panel.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true'); say(unsent().length ? 'Есть неотправленное.' : ''); fit();
-    const first = web || !bot ? field : toBot;
-    (first === field && !matchMedia('(pointer:fine)').matches ? min : first).focus();
+    panel.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true'); say(''); fit();
+    receiver();  // заранее: адрес мог смениться
+    (matchMedia('(pointer:fine)').matches ? field : min).focus();
   };
   min.onclick = collapse;
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation();  // клавиши чата не закрывают карточки приложения
     if (e.key === 'Escape') { e.preventDefault(); collapse(); }
-    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && web && e.target === field) { e.preventDefault(); submit(); }
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target === field) { e.preventDefault(); submit(); }
   });
   // Открытая клавиатура телефона: панель поднимается над ней, поле и «Отправить» остаются видны.
   function fit() {
@@ -270,7 +293,12 @@ function feedback(version) {
     const draft = JSON.parse(sessionStorage.getItem(DRAFT) || '{}');
     field.value = typeof draft.text === 'string' ? draft.text : '';
     setMark(MARKS[draft.mark] ? String(draft.mark) : '');
-    if (web) for (const m of draft.unsent || []) { messages.push({ ...m, state: 'failed' }); show(messages.at(-1)); }
+    for (const m of draft.unsent || []) {
+      const old = { ...m, state: 'failed' };
+      messages.push(old); show(old);
+      if (same(old)) editing = old;
+    }
+    broken('');
   } catch {}
   badge();
 }
