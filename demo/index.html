@@ -9,20 +9,24 @@
 <link rel="icon" href="data:,">
 <title>CRM · Учебный показ</title>
 <meta name="version" content="24.12.2026, выпуск 10">
-<link rel="stylesheet" href="app.css?v=1798123590513">
+<link rel="stylesheet" href="app.css?v=1798124043905">
 <style>
 #fb,#fb-open{box-sizing:border-box;position:fixed;left:12px;bottom:12px;z-index:2147483000;font:15px/1.4 system-ui,sans-serif}
 #fb *{box-sizing:border-box}
 #fb button,#fb a,#fb-open{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:0 14px;font:600 15px system-ui,sans-serif;border:1px solid #00665b;border-radius:8px;background:#fff;color:#00665b;cursor:pointer;text-decoration:none}
 #fb-open,#fb .main{background:#00665b;color:#fff}
-#fb-open{box-shadow:0 2px 10px #0005}
-#fb{display:flex;flex-direction:column;width:360px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;border:1px solid #9ab;border-radius:12px;color:#18303a;background:#fff;color-scheme:light;box-shadow:0 8px 30px #0006}
-#fb header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 4px 12px;border-bottom:1px solid #cdd}
-#fb h2{margin:0;font-size:17px}
+#fb-open{border:2px solid #fff;box-shadow:0 0 0 1px #0007,0 4px 16px #0008}
+#fb{display:flex;flex-direction:column;width:360px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;border:2px solid #00665b;border-radius:12px;color:#18303a;background:#f2f7f6;color-scheme:light;box-shadow:0 14px 44px #0008,0 2px 10px #0005}
+#fb header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 4px 12px;background:#00665b;color:#fff}
+#fb h2{margin:0;font-size:17px;color:#fff}
+#fb header button{border-color:#fff;background:#00665b;color:#fff}
+#fb header button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #fb-body{flex:1 1 auto;min-height:40px;overflow:auto;padding:8px 12px}
 #fb-body>p{margin:0 0 8px}
 #fb-foot{flex:none;padding:6px 12px;border-top:1px solid #cdd}
-#fb textarea{display:block;width:100%;min-height:64px;margin:0 0 6px;padding:8px 10px;font:inherit;border:1px solid #789;border-radius:8px;resize:vertical}
+#fb textarea{display:block;width:100%;min-height:64px;margin:0 0 6px;padding:8px 10px;font:inherit;color:#18303a;background:#fff;border:1px solid #789;border-radius:8px;resize:vertical}
+#fb textarea::placeholder{color:#566a73;opacity:1}
+#fb img{display:block;flex:none;width:44px;height:44px;margin:0;object-fit:cover;background:#fff;border:1px solid #789;border-radius:8px}
 #fb .row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
 #fb .row>.grow{flex:1}
 #fb-marks{align-items:center}
@@ -49,7 +53,7 @@ body.demo aside[role=dialog]{padding-bottom:72px}
 </head>
 <body>
 <div id="root"></div>
-<script type="module" src="app.js?v=1798123590513"></script>
+<script type="module" src="app.js?v=1798124043905"></script>
 <script>
 document.body.classList.add('demo');
 document.addEventListener('DOMContentLoaded', () => feedback(document.querySelector('meta[name=version]').content));
@@ -81,7 +85,8 @@ function feedback(version) {
     b.onclick = () => { setMark(mark === String(n) ? '' : String(n)); save(); };
     marks.append(b);
   }
-  const field = el('textarea', { id: 'fb-text', rows: 2, maxLength: 1200, placeholder: 'Ваш отзыв' });
+  const field = el('textarea', { id: 'fb-text', rows: 2, maxLength: 1200,
+    placeholder: matchMedia('(pointer:fine)').matches ? 'Ваш отзыв. Снимок можно вставить: Ctrl+V' : 'Ваш отзыв' });
   field.setAttribute('aria-label', 'Что неудобно, непонятно или чего не хватает?');
   const copy = button('fb-copy', 'Скопировать');
   const wa = link('fb-wa', 'WhatsApp');
@@ -95,7 +100,9 @@ function feedback(version) {
   const feed = el('ol', { id: 'fb-feed' }); feed.setAttribute('role', 'log'); feed.setAttribute('aria-label', 'Отправленные отзывы');
   const file = el('input', { type: 'file', accept: 'image/*', id: 'fb-file', hidden: true });
   const attach = button('fb-attach', 'Снимок'); attach.setAttribute('aria-label', 'Приложить снимок экрана');
-  const chip = button('fb-unattach', 'Снимок приложен — убрать', { hidden: true });
+  const thumb = el('img', { id: 'fb-thumb', alt: 'Приложенный снимок', hidden: true });
+  const chip = button('fb-unattach', 'Убрать', { hidden: true });
+  chip.setAttribute('aria-label', 'Убрать приложенный снимок');
   const send = button('fb-send', 'Отправить', { className: 'main grow' });
   const why = el('p', { id: 'fb-why' });
   const again = button('fb-retry', 'Повторить', { className: 'main grow' });
@@ -105,7 +112,7 @@ function feedback(version) {
 
   other.append(el('div', { className: 'row' }, ...(toBot ? [toBot] : [tg]), wa, copy));
   body.append(feed, other);
-  foot.append(fail, marks, field, el('div', { className: 'row' }, attach, chip, send), file, status, care, more);
+  foot.append(fail, marks, field, el('div', { className: 'row' }, attach, thumb, chip, send), file, status, care, more);
   document.body.append(open, panel);
 
   // Черновик и неотправленное переживают обновление страницы (только эта вкладка); снимок не хранится.
@@ -233,7 +240,10 @@ function feedback(version) {
   again.onclick = async () => {
     for (const m of messages.filter((x) => x.state === 'failed')) await deliver(m);
   };
-  function setPhoto(value) { photo = value; chip.hidden = !value; attach.hidden = !!value; }
+  function setPhoto(value) {
+    photo = value; thumb.hidden = chip.hidden = !value; attach.hidden = !!value;
+    if (value) thumb.src = 'data:image/jpeg;base64,' + value; else thumb.removeAttribute('src');
+  }
   async function shrink(source) {
     const image = await createImageBitmap(source);
     for (let side = 1600; side > 200; side *= 0.7) {
@@ -252,13 +262,29 @@ function feedback(version) {
   send.onclick = submit;
   attach.onclick = () => file.click();
   chip.onclick = () => { picked++; setPhoto(''); save(); attach.focus(); };
-  file.onchange = () => {
-    const source = file.files[0], turn = ++picked;
-    file.value = '';
-    if (!source) return;
+  // Один путь для выбранного файла и для картинки из буфера: новая заменяет прежнюю.
+  function take(source) {
+    const turn = ++picked;
     say('Готовим снимок…');
-    preparing = shrink(source).then((data) => { if (turn === picked) { setPhoto(data); say(''); save(); } }, () => { say('Не удалось прочитать снимок. Приложите картинку PNG или JPEG.'); });
+    preparing = shrink(source).then(
+      (data) => { if (turn === picked) { setPhoto(data); say(''); save(); } },
+      () => { if (turn === picked) say('Не удалось прочитать снимок. Приложите картинку PNG или JPEG.'); });
+  }
+  file.onchange = () => {
+    const source = file.files[0];
+    file.value = '';
+    if (source) take(source);
   };
+  // Ctrl+V: вставку в поля приложения не трогаем; если есть текст (Word, Excel), вставляется только он.
+  document.addEventListener('paste', (e) => {
+    const data = e.clipboardData, inside = panel.contains(e.target);
+    if (panel.hidden || e.defaultPrevented || !data) return;
+    if (!inside && e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])')) return;
+    if (data.getData('text/plain')) return;
+    const files = [...data.files], image = files.find((f) => f.type.startsWith('image/'));
+    if (image) { e.preventDefault(); take(image); }
+    else if (files.length && inside) { e.preventDefault(); say('Приложить можно только картинку PNG или JPEG.'); }
+  });
   field.oninput = () => { if (editing && !field.value && !mark && !photo) editing = null; save(); };
 
   // Пока панель открыта, страницу можно прокрутить так, чтобы закрытые ею строки оказались выше неё.
