@@ -9,7 +9,7 @@
 <link rel="icon" href="data:,">
 <title>CRM · Учебный показ</title>
 <meta name="version" content="24.12.2026, выпуск 10">
-<link rel="stylesheet" href="app.css?v=1798117925789">
+<link rel="stylesheet" href="app.css?v=1798120393676">
 <style>
 #fb textarea,#fb select{box-sizing:border-box;width:100%;min-height:44px;font:inherit;padding:8px 10px;margin:4px 0 12px}
 #fb button,#fb a,#fb-open{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;font:600 15px system-ui,sans-serif;border:1px solid #00665b;border-radius:8px;background:#fff;color:#00665b;cursor:pointer;text-decoration:none}
@@ -20,6 +20,9 @@
 #fb h2{margin:0 0 6px;font-size:20px}
 #fb .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 #fb [role=status]{min-height:1.5em;margin:8px 0 0}
+#fb [hidden]{display:none}
+#fb .wide{display:flex}
+#fb summary{box-sizing:border-box;min-height:44px;padding:11px 0;margin:8px 0;cursor:pointer;font-weight:600}
 body.demo{padding-bottom:68px}
 body.demo aside[role=dialog]{padding-bottom:72px}
 @media print{#fb-open{display:none}}
@@ -27,12 +30,13 @@ body.demo aside[role=dialog]{padding-bottom:72px}
 </head>
 <body>
 <div id="root"></div>
-<script type="module" src="app.js?v=1798117925789"></script>
+<script type="module" src="app.js?v=1798120393676"></script>
 <script>
 document.body.classList.add('demo');
 document.addEventListener('DOMContentLoaded', () => feedback(document.querySelector('meta[name=version]').content));
 
 function feedback(version) {
+  const bot = 'CRM_pek_feedback_bot';  // подставляет pack.mjs; пусто — окно без Telegram-бота
   const open = document.createElement('button'); open.id = 'fb-open'; open.type = 'button'; open.textContent = 'Оставить отзыв';
   const d = document.createElement('dialog'); d.id = 'fb'; d.setAttribute('aria-labelledby', 'fb-h');
   d.innerHTML = `<h2 id="fb-h">Оставить отзыв</h2><p id="fb-where"></p>
@@ -42,6 +46,19 @@ function feedback(version) {
 <div class="row"><button type="button" class="main" id="fb-share">Отправить</button><a id="fb-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a><a id="fb-tg" target="_blank" rel="noopener noreferrer">Telegram</a><button type="button" id="fb-copy">Скопировать</button><button type="button" id="fb-close">Закрыть</button></div>
 <p role="status" id="fb-status"></p>`;
   document.body.append(open, d);
+  let toBot;
+  if (bot) {
+    // Главный путь — бот; прежние способы уезжают под «Нет Telegram?».
+    toBot = document.createElement('a'); toBot.className = 'main wide'; toBot.id = 'fb-bot'; toBot.target = '_blank'; toBot.rel = 'noopener noreferrer'; toBot.textContent = 'Написать в Telegram';
+    const hint = document.createElement('p'); hint.textContent = 'Отзыв придёт прямо разработчикам, можно приложить снимок экрана.';
+    const care = document.createElement('p'); care.textContent = 'Отзыв сохраняется: не присылайте личные данные, пароли и реквизиты.';
+    const other = document.createElement('details'); other.innerHTML = '<summary>Нет Telegram?</summary>';
+    const where = d.querySelector('#fb-where'), row = d.querySelector('.row'), close = d.querySelector('#fb-close'), status = d.querySelector('#fb-status');
+    while (where.nextSibling !== status) other.append(where.nextSibling);
+    for (const id of ['fb-share', 'fb-tg']) other.querySelector('#' + id).hidden = true;
+    const last = document.createElement('div'); last.className = 'row'; last.append(close);
+    where.after(toBot, hint, care, other); other.append(status); d.append(last);
+  }
   const $ = (id) => document.getElementById(id);
   let where = '';
   const text = () => ['Отзыв о CRM (учебный показ)', where, 'Оценка: ' + ($('fb-mark').value || 'не выбрана'), $('fb-text').value.trim(), 'Версия: ' + version + ', экран ' + innerWidth + '×' + innerHeight].join('\n');
@@ -51,7 +68,15 @@ function feedback(version) {
     const role = [...document.querySelectorAll('#root select')].find((s) => /роль/i.test((s.labels && s.labels[0] && s.labels[0].textContent) || ''));
     const h1 = document.querySelector('#root h1');
     where = 'Раздел: ' + (h1 ? h1.textContent.trim() : '—') + '. Роль: ' + (role ? role.selectedOptions[0].text : '—');
-    $('fb-where').textContent = where; $('fb-status').textContent = ''; d.showModal();
+    $('fb-where').textContent = where; $('fb-status').textContent = '';
+    if (toBot) {
+      // Параметр /start: только латиница, цифры, «_» и «-», до 64 знаков. Коды раздела и роли — из самого приложения.
+      const code = (s) => String(s || '').replace(/[^A-Za-z0-9]/g, '') || 'x';
+      const section = (document.querySelector('#root a[aria-current=page]')?.hash || location.hash).slice(1);
+      const release = (version.match(/выпуск\s*(\d+(?:\.\d+){0,2})/i)?.[1] || 'x').replace(/\./g, '-');
+      toBot.href = 'https://t.me/' + bot + '?start=' + `s-${code(section)}_r-${code(role && role.value)}_v-${release}`.slice(0, 64);
+    }
+    d.showModal();
   };
   d.addEventListener('keydown', (e) => e.stopPropagation());
   $('fb-close').onclick = () => d.close();
