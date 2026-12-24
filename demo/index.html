@@ -9,84 +9,270 @@
 <link rel="icon" href="data:,">
 <title>CRM · Учебный показ</title>
 <meta name="version" content="24.12.2026, выпуск 10">
-<link rel="stylesheet" href="app.css?v=1798120393676">
+<link rel="stylesheet" href="app.css?v=1798121922386">
 <style>
-#fb textarea,#fb select{box-sizing:border-box;width:100%;min-height:44px;font:inherit;padding:8px 10px;margin:4px 0 12px}
-#fb button,#fb a,#fb-open{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;font:600 15px system-ui,sans-serif;border:1px solid #00665b;border-radius:8px;background:#fff;color:#00665b;cursor:pointer;text-decoration:none}
+#fb,#fb-open{box-sizing:border-box;position:fixed;left:12px;bottom:12px;z-index:2147483000;font:15px/1.4 system-ui,sans-serif}
+#fb *{box-sizing:border-box}
+#fb button,#fb a,#fb-open{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:0 14px;font:600 15px system-ui,sans-serif;border:1px solid #00665b;border-radius:8px;background:#fff;color:#00665b;cursor:pointer;text-decoration:none}
 #fb-open,#fb .main{background:#00665b;color:#fff}
-#fb-open{position:fixed;left:12px;bottom:12px;z-index:2147483000;box-shadow:0 2px 10px #0005}
-#fb{box-sizing:border-box;width:min(30rem,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border:1px solid #9ab;border-radius:12px;padding:16px;font:15px/1.45 system-ui,sans-serif;color:#18303a;background:#fff;color-scheme:light}
-#fb::backdrop{background:#0007}
-#fb h2{margin:0 0 6px;font-size:20px}
-#fb .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-#fb [role=status]{min-height:1.5em;margin:8px 0 0}
-#fb [hidden]{display:none}
-#fb .wide{display:flex}
-#fb summary{box-sizing:border-box;min-height:44px;padding:11px 0;margin:8px 0;cursor:pointer;font-weight:600}
+#fb-open{box-shadow:0 2px 10px #0005}
+#fb{display:flex;flex-direction:column;width:360px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;border:1px solid #9ab;border-radius:12px;color:#18303a;background:#fff;color-scheme:light;box-shadow:0 8px 30px #0006}
+#fb header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 4px 12px;border-bottom:1px solid #cdd}
+#fb h2{margin:0;font-size:17px}
+#fb-body{flex:1 1 auto;min-height:40px;overflow:auto;padding:8px 12px}
+#fb-body>p{margin:0 0 8px}
+#fb-foot{flex:none;padding:6px 12px;border-top:1px solid #cdd}
+#fb textarea{display:block;width:100%;min-height:64px;margin:0 0 6px;padding:8px 10px;font:inherit;border:1px solid #789;border-radius:8px;resize:vertical}
+#fb .row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+#fb .row>.grow{flex:1}
+#fb-marks{align-items:center}
+#fb-marks button{width:44px;padding:0}
+#fb-marks button[aria-pressed=true]{background:#00665b;color:#fff}
+#fb ol{list-style:none;margin:0;padding:0}
+#fb li{margin:0 0 8px 24px;padding:8px 10px;border-radius:10px;background:#e4f2ef;overflow-wrap:anywhere;white-space:pre-wrap}
+#fb li small{display:block;color:#456}
+#fb li[data-state=failed]{background:#fdecea}
+#fb #fb-care{margin:0;font-size:13px;color:#456}
+#fb #fb-more{border:0;background:none;padding:0;text-decoration:underline;font-weight:400;font-size:13px}
+#fb [role=status]{margin:0}
+#fb[hidden],#fb [hidden],#fb-open[hidden]{display:none}
+#fb.kb #fb-marks,#fb.kb #fb-more{display:none}
+@media (max-width:600px){#fb{left:8px;right:8px;bottom:8px;width:auto;max-width:none;max-height:60vh}}
 body.demo{padding-bottom:68px}
 body.demo aside[role=dialog]{padding-bottom:72px}
-@media print{#fb-open{display:none}}
+@media print{#fb,#fb-open{display:none !important}}
 </style>
 </head>
 <body>
 <div id="root"></div>
-<script type="module" src="app.js?v=1798120393676"></script>
+<script type="module" src="app.js?v=1798121922386"></script>
 <script>
 document.body.classList.add('demo');
 document.addEventListener('DOMContentLoaded', () => feedback(document.querySelector('meta[name=version]').content));
 
 function feedback(version) {
-  const bot = 'CRM_pek_feedback_bot';  // подставляет pack.mjs; пусто — окно без Telegram-бота
-  const open = document.createElement('button'); open.id = 'fb-open'; open.type = 'button'; open.textContent = 'Оставить отзыв';
-  const d = document.createElement('dialog'); d.id = 'fb'; d.setAttribute('aria-labelledby', 'fb-h');
-  d.innerHTML = `<h2 id="fb-h">Оставить отзыв</h2><p id="fb-where"></p>
-<label>Удобно ли пользоваться?<select id="fb-mark"><option value="">Не выбрано</option><option>5 — удобно</option><option>4 — в целом удобно</option><option>3 — терпимо</option><option>2 — неудобно</option><option>1 — непонятно</option></select></label>
-<label>Что неудобно, непонятно или чего не хватает?<textarea id="fb-text" rows="5" maxlength="1200"></textarea></label>
-<p>Отзыв уйдёт сообщением: выберите в мессенджере того, кто прислал вам ссылку.</p>
-<div class="row"><button type="button" class="main" id="fb-share">Отправить</button><a id="fb-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a><a id="fb-tg" target="_blank" rel="noopener noreferrer">Telegram</a><button type="button" id="fb-copy">Скопировать</button><button type="button" id="fb-close">Закрыть</button></div>
-<p role="status" id="fb-status"></p>`;
-  document.body.append(open, d);
-  let toBot;
-  if (bot) {
-    // Главный путь — бот; прежние способы уезжают под «Нет Telegram?».
-    toBot = document.createElement('a'); toBot.className = 'main wide'; toBot.id = 'fb-bot'; toBot.target = '_blank'; toBot.rel = 'noopener noreferrer'; toBot.textContent = 'Написать в Telegram';
-    const hint = document.createElement('p'); hint.textContent = 'Отзыв придёт прямо разработчикам, можно приложить снимок экрана.';
-    const care = document.createElement('p'); care.textContent = 'Отзыв сохраняется: не присылайте личные данные, пароли и реквизиты.';
-    const other = document.createElement('details'); other.innerHTML = '<summary>Нет Telegram?</summary>';
-    const where = d.querySelector('#fb-where'), row = d.querySelector('.row'), close = d.querySelector('#fb-close'), status = d.querySelector('#fb-status');
-    while (where.nextSibling !== status) other.append(where.nextSibling);
-    for (const id of ['fb-share', 'fb-tg']) other.querySelector('#' + id).hidden = true;
-    const last = document.createElement('div'); last.className = 'row'; last.append(close);
-    where.after(toBot, hint, care, other); other.append(status); d.append(last);
+  const bot = 'CRM_pek_feedback_bot';  // подставляет pack.mjs; пусто — без Telegram-бота
+  const web = '';  // адрес приёмника; пусто — писать прямо в панели некуда
+  const el = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+  const button = (id, label, props) => el('button', { type: 'button', id, textContent: label, ...props });
+  const link = (id, label, props) => el('a', { id, textContent: label, target: '_blank', rel: 'noopener noreferrer', href: '#', ...props });
+
+  const open = button('fb-open', 'Оставить отзыв');
+  open.setAttribute('aria-expanded', 'false'); open.setAttribute('aria-controls', 'fb');
+  const panel = el('section', { id: 'fb', hidden: true });
+  panel.setAttribute('role', 'region'); panel.setAttribute('aria-labelledby', 'fb-h');
+  const min = button('fb-min', 'Свернуть');
+  const body = el('div', { id: 'fb-body' }, el('p', { textContent: 'Здравствуйте! Напишите, что неудобно, непонятно или чего не хватает.' }));
+  const foot = el('div', { id: 'fb-foot' });
+  const status = el('p', { id: 'fb-status' }); status.setAttribute('role', 'status');
+  const care = el('p', { id: 'fb-care', textContent: 'Отзыв сохраняется: без паролей, реквизитов и личных данных.' });
+  panel.append(el('header', {}, el('h2', { id: 'fb-h', textContent: 'Отзыв о CRM' }), min), body, foot);
+
+  const marks = el('div', { id: 'fb-marks', className: 'row' });
+  marks.setAttribute('role', 'group'); marks.setAttribute('aria-label', 'Удобно ли пользоваться, от 1 до 5 (необязательно)');
+  const MARKS = { 1: 'непонятно', 2: 'неудобно', 3: 'терпимо', 4: 'в целом удобно', 5: 'удобно' };
+  marks.append(el('span', { textContent: 'Оценка:' }));
+  for (const n of [1, 2, 3, 4, 5]) {
+    const b = button('fb-mark-' + n, String(n), { title: MARKS[n] });
+    b.setAttribute('aria-label', n + ' — ' + MARKS[n]);
+    b.onclick = () => { setMark(mark === String(n) ? '' : String(n)); save(); };
+    marks.append(b);
   }
-  const $ = (id) => document.getElementById(id);
-  let where = '';
-  const text = () => ['Отзыв о CRM (учебный показ)', where, 'Оценка: ' + ($('fb-mark').value || 'не выбрана'), $('fb-text').value.trim(), 'Версия: ' + version + ', экран ' + innerWidth + '×' + innerHeight].join('\n');
-  const site = location.origin + location.pathname;
-  const ready = () => { if ($('fb-text').value.trim() || $('fb-mark').value) return true; $('fb-status').textContent = 'Поставьте оценку или напишите пару слов.'; $('fb-text').focus(); return false; };
-  open.onclick = () => {
-    const role = [...document.querySelectorAll('#root select')].find((s) => /роль/i.test((s.labels && s.labels[0] && s.labels[0].textContent) || ''));
-    const h1 = document.querySelector('#root h1');
-    where = 'Раздел: ' + (h1 ? h1.textContent.trim() : '—') + '. Роль: ' + (role ? role.selectedOptions[0].text : '—');
-    $('fb-where').textContent = where; $('fb-status').textContent = '';
-    if (toBot) {
-      // Параметр /start: только латиница, цифры, «_» и «-», до 64 знаков. Коды раздела и роли — из самого приложения.
-      const code = (s) => String(s || '').replace(/[^A-Za-z0-9]/g, '') || 'x';
-      const section = (document.querySelector('#root a[aria-current=page]')?.hash || location.hash).slice(1);
-      const release = (version.match(/выпуск\s*(\d+(?:\.\d+){0,2})/i)?.[1] || 'x').replace(/\./g, '-');
-      toBot.href = 'https://t.me/' + bot + '?start=' + `s-${code(section)}_r-${code(role && role.value)}_v-${release}`.slice(0, 64);
-    }
-    d.showModal();
+  const field = el('textarea', { id: 'fb-text', rows: 2, maxLength: 1200, placeholder: 'Ваш отзыв' });
+  field.setAttribute('aria-label', 'Что неудобно, непонятно или чего не хватает?');
+  const copy = button('fb-copy', 'Скопировать');
+  const wa = link('fb-wa', 'WhatsApp');
+  const tg = link('fb-tg', 'Telegram');
+  const share = button('fb-share', 'Отправить', { className: 'main', hidden: !navigator.share });
+  const toBot = bot ? link('fb-bot', web ? 'Telegram' : 'Написать в Telegram', { className: web ? '' : 'main grow' }) : null;
+  const more = button('fb-more', 'Другие способы');
+  const other = el('div', { id: 'fb-other', hidden: true });
+  more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', 'fb-other');
+  const toggleOther = (show) => { other.hidden = !show; more.setAttribute('aria-expanded', String(show)); if (show) other.scrollIntoView({ block: 'nearest' }); };
+  more.onclick = () => toggleOther(other.hidden);
+  const feed = el('ol', { id: 'fb-feed' }); feed.setAttribute('role', 'log'); feed.setAttribute('aria-label', 'Отправленные отзывы');
+  const file = el('input', { type: 'file', accept: 'image/*', id: 'fb-file', hidden: true });
+  const attach = button('fb-attach', 'Снимок'); attach.setAttribute('aria-label', 'Приложить снимок экрана');
+  const chip = button('fb-unattach', 'Снимок приложен — убрать', { hidden: true });
+  const send = button('fb-send', 'Отправить', { className: 'main grow' });
+
+  if (web) {
+    other.append(el('div', { className: 'row' }, ...(toBot ? [toBot] : [tg]), wa, copy));
+    body.append(feed, other);
+    foot.append(marks, field, el('div', { className: 'row' }, attach, chip, send), file, status, care, more);
+  } else if (bot) {
+    const note = el('p', { textContent: 'Отзыв уйдёт сообщением: выберите в мессенджере того, кто прислал вам ссылку.' });
+    other.append(marks, field, note, el('div', { className: 'row' }, wa, copy));
+    body.append(el('div', { className: 'row' }, toBot), el('p', { textContent: 'Отзыв придёт прямо разработчикам, можно приложить снимок экрана.' }), other);
+    foot.append(status, care, more);
+  } else {
+    const note = el('p', { textContent: 'Отзыв уйдёт сообщением: выберите в мессенджере того, кто прислал вам ссылку.' });
+    body.append(marks, field, note, el('div', { className: 'row' }, share, wa, tg, copy));
+    foot.append(status, care);
+  }
+  document.body.append(open, panel);
+
+  // Черновик и неотправленное переживают обновление страницы (только эта вкладка); снимок не хранится.
+  const DRAFT = 'crm-fb-draft';
+  let mark = '', photo = '', preparing = null, sending = false, picked = 0;
+  const messages = [];
+  const unsent = () => messages.filter((m) => m.state !== 'sent');
+  const badge = () => { open.textContent = field.value.trim() || mark || photo || unsent().length ? 'Оставить отзыв · черновик' : 'Оставить отзыв'; };
+  function save() {
+    try {
+      sessionStorage.setItem(DRAFT, JSON.stringify({ text: field.value, mark, unsent: unsent().map(({ node, photo, state, ...rest }) => ({ ...rest, hadPhoto: rest.hadPhoto || !!photo })) }));
+    } catch {}
+    badge();
+  }
+  function setMark(value) {
+    mark = value;
+    for (const b of marks.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.textContent === value));
+  }
+  const say = (text) => { status.textContent = text; };
+
+  // Раздел и роль берутся в момент отправки: экран под панелью меняется.
+  const roleSelect = () => [...document.querySelectorAll('#root select')].find((s) => /роль/i.test((s.labels && s.labels[0] && s.labels[0].textContent) || ''));
+  const codes = () => {
+    // Только латиница и цифры — коды раздела и роли из самого приложения.
+    const code = (s) => String(s || '').replace(/[^A-Za-z0-9]/g, '') || 'x';
+    const role = roleSelect();
+    return {
+      section: code((document.querySelector('#root a[aria-current=page]')?.hash || location.hash).slice(1)),
+      role: code(role && role.value),
+      version: (version.match(/выпуск\s*(\d+(?:\.\d+){0,2})/i)?.[1] || 'x').replace(/\./g, '-'),
+    };
   };
-  d.addEventListener('keydown', (e) => e.stopPropagation());
-  $('fb-close').onclick = () => d.close();
-  d.addEventListener('close', () => open.focus());
-  if (!navigator.share) $('fb-share').hidden = true, $('fb-share').style.display = 'none';
-  $('fb-share').onclick = async () => { if (!ready()) return; try { await navigator.share({ text: text() }); $('fb-status').textContent = 'Готово. Спасибо!'; } catch {} };
-  $('fb-wa').onclick = (e) => { if (!ready()) return e.preventDefault(); e.currentTarget.href = 'https://wa.me/?text=' + encodeURIComponent(text()); };
-  $('fb-tg').onclick = (e) => { if (!ready()) return e.preventDefault(); e.currentTarget.href = 'https://t.me/share/url?url=' + encodeURIComponent(site) + '&text=' + encodeURIComponent(text()); };
-  for (const id of ['fb-wa', 'fb-tg']) $(id).href = '#', $(id).setAttribute('role', 'button');
-  $('fb-copy').onclick = async () => { if (!ready()) return; try { await navigator.clipboard.writeText(text()); $('fb-status').textContent = 'Скопировано. Вставьте в сообщение тому, кто прислал ссылку.'; } catch { $('fb-status').textContent = 'Не удалось скопировать: выделите текст вручную.'; } };
+  if (toBot) {
+    const aim = () => { const c = codes(); toBot.href = 'https://t.me/' + bot + '?start=' + `s-${c.section}_r-${c.role}_v-${c.version}`.slice(0, 64); };
+    toBot.onclick = toBot.onpointerdown = toBot.onfocus = aim;
+    aim();
+  }
+  const where = () => {
+    const role = roleSelect(), h1 = document.querySelector('#root h1');
+    return 'Раздел: ' + (h1 ? h1.textContent.trim() : '—') + '. Роль: ' + (role ? role.selectedOptions[0].text : '—');
+  };
+  const text = () => ['Отзыв о CRM (учебный показ)', where(), 'Оценка: ' + (mark ? mark + ' — ' + MARKS[mark] : 'не выбрана'), field.value.trim(), 'Версия: ' + version + ', экран ' + innerWidth + '×' + innerHeight].join('\n');
+  const site = location.origin + location.pathname;
+  const ready = () => { if (field.value.trim() || mark) return true; say('Поставьте оценку или напишите пару слов.'); field.focus(); return false; };
+  share.onclick = async () => { if (!ready()) return; try { await navigator.share({ text: text() }); say('Готово. Спасибо!'); } catch {} };
+  wa.onclick = (e) => { if (!ready()) return e.preventDefault(); wa.href = 'https://wa.me/?text=' + encodeURIComponent(text()); };
+  tg.onclick = (e) => { if (!ready()) return e.preventDefault(); tg.href = 'https://t.me/share/url?url=' + encodeURIComponent(site) + '&text=' + encodeURIComponent(text()); };
+  wa.setAttribute('role', 'button'); tg.setAttribute('role', 'button');
+  copy.onclick = async () => { if (!ready()) return; try { await navigator.clipboard.writeText(text()); say('Скопировано. Вставьте в сообщение тому, кто прислал ссылку.'); } catch { say('Не удалось скопировать: выделите текст вручную.'); } };
+
+  // Отправка из панели.
+  const WHY = {
+    limit: 'Сегодня отзывов слишком много. Напишите через «Другие способы».',
+    photo_limit: 'Снимки сегодня не принимаются: отправьте отзыв без снимка.',
+    big: 'Отзыв или снимок слишком большой.',
+    busy: 'Приёмник занят. Нажмите «Повторить».',
+  };
+  function show(m) {
+    if (!m.node) { m.node = el('li'); feed.append(m.node); }
+    const about = [m.mark && 'оценка ' + m.mark, (m.photo || m.hadPhoto) && (m.photo || m.state === 'sent' ? 'снимок' : 'снимок не сохранился')].filter(Boolean).join(', ');
+    const state = { sending: 'отправляется', sent: 'получено', failed: 'не отправлено' }[m.state];
+    m.node.dataset.state = m.state;
+    m.node.replaceChildren(m.text || 'Без текста', el('small', { textContent: (about ? about + ' · ' : '') + state }));
+    if (m.state === 'failed') m.node.append(button('', 'Повторить', { className: 'fb-retry', onclick: () => deliver(m) }));
+    m.node.scrollIntoView({ block: 'nearest' });
+  }
+  async function deliver(m) {
+    if (m.state === 'sending') return;
+    m.state = 'sending'; show(m); say('Отправляется…');
+    const { id, section, role, version, mark, text, photo = '' } = m;
+    let answer;
+    try {
+      // text/plain — без предварительного запроса CORS; повтор с тем же id приёмник не задваивает.
+      const response = await fetch(web, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+        signal: AbortSignal.timeout(60000), body: JSON.stringify({ action: 'send', id, section, role, version, mark, text, photo }) });
+      answer = await response.json();
+    } catch {}
+    if (answer && answer.ok === true) {
+      m.state = 'sent'; m.hadPhoto = m.hadPhoto || !!photo; m.photo = '';
+      say('Отзыв получен, спасибо');
+    } else {
+      m.state = 'failed';
+      say(WHY[answer && answer.error] || 'Не отправлено. Нажмите «Повторить» или напишите через «Другие способы».');
+    }
+    show(m); save();
+  }
+  async function submit() {
+    if (sending) return;
+    sending = true;
+    try {
+      await preparing;
+      const value = field.value.trim();
+      if (!value && !mark && !photo) { say('Напишите пару слов, поставьте оценку или приложите снимок.'); field.focus(); return; }
+      const id = [...crypto.getRandomValues(new Uint8Array(16))].map((n) => n.toString(16).padStart(2, '0')).join('');
+      const m = { id, ...codes(), mark, text: value, photo };
+      messages.push(m);
+      field.value = ''; setMark(''); setPhoto(''); save();
+      deliver(m);
+    } finally { sending = false; }
+  }
+  function setPhoto(value) { photo = value; chip.hidden = !value; attach.hidden = !!value; }
+  async function shrink(source) {
+    const image = await createImageBitmap(source);
+    for (let side = 1600; side > 200; side *= 0.7) {
+      const k = Math.min(1, side / Math.max(image.width, image.height));
+      const canvas = el('canvas', { width: Math.max(1, Math.round(image.width * k)), height: Math.max(1, Math.round(image.height * k)) });
+      const paint = canvas.getContext('2d');
+      paint.fillStyle = '#fff'; paint.fillRect(0, 0, canvas.width, canvas.height);
+      paint.drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.85, 0.65]) {
+        const data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
+        if (data.length * 3 / 4 <= 1.5 * 1024 * 1024) return data;
+      }
+    }
+    throw new Error('big');
+  }
+  send.onclick = submit;
+  attach.onclick = () => file.click();
+  chip.onclick = () => { picked++; setPhoto(''); save(); attach.focus(); };
+  file.onchange = () => {
+    const source = file.files[0], turn = ++picked;
+    file.value = '';
+    if (!source) return;
+    say('Готовим снимок…');
+    preparing = shrink(source).then((data) => { if (turn === picked) { setPhoto(data); say(''); save(); } }, () => { say('Не удалось прочитать снимок. Приложите картинку PNG или JPEG.'); });
+  };
+  field.oninput = save;
+
+  // Пока панель открыта, страницу можно прокрутить так, чтобы закрытые ею строки оказались выше неё.
+  new ResizeObserver(() => { document.body.style.paddingBottom = panel.hidden ? '' : panel.offsetHeight + 24 + 'px'; }).observe(panel);
+  // Панель не модальная: экран под ней работает, фокус не заперт.
+  const collapse = () => { panel.hidden = true; open.hidden = false; open.setAttribute('aria-expanded', 'false'); badge(); open.focus(); };
+  open.onclick = () => {
+    panel.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true'); say(unsent().length ? 'Есть неотправленное.' : ''); fit();
+    const first = web || !bot ? field : toBot;
+    (first === field && !matchMedia('(pointer:fine)').matches ? min : first).focus();
+  };
+  min.onclick = collapse;
+  panel.addEventListener('keydown', (e) => {
+    e.stopPropagation();  // клавиши чата не закрывают карточки приложения
+    if (e.key === 'Escape') { e.preventDefault(); collapse(); }
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && web && e.target === field) { e.preventDefault(); submit(); }
+  });
+  // Открытая клавиатура телефона: панель поднимается над ней, поле и «Отправить» остаются видны.
+  function fit() {
+    const view = window.visualViewport;
+    if (!view) return;
+    const covered = innerHeight - view.height - view.offsetTop;
+    const keyboard = view.scale < 1.1 && innerHeight - view.height > 120;
+    panel.classList.toggle('kb', keyboard);
+    panel.style.bottom = keyboard ? Math.max(0, covered) + 4 + 'px' : '';
+    panel.style.maxHeight = keyboard ? view.height - 8 + 'px' : '';
+  }
+  window.visualViewport?.addEventListener('resize', fit);
+  window.visualViewport?.addEventListener('scroll', fit);
+
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT) || '{}');
+    field.value = typeof draft.text === 'string' ? draft.text : '';
+    setMark(MARKS[draft.mark] ? String(draft.mark) : '');
+    if (web) for (const m of draft.unsent || []) { messages.push({ ...m, state: 'failed' }); show(messages.at(-1)); }
+  } catch {}
+  badge();
 }
 </script>
 </body>
