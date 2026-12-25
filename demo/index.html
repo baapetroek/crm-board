@@ -8,8 +8,8 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>CRM · Учебный показ</title>
-<meta name="version" content="25.12.2026, выпуск 26">
-<link rel="stylesheet" href="app.css?v=1798214248646">
+<meta name="version" content="25.12.2026, выпуск 27">
+<link rel="stylesheet" href="app.css?v=1798218422704">
 <style>
 #fb,#fb-open{box-sizing:border-box;position:fixed;left:12px;bottom:12px;z-index:2147483000;font:15px/1.4 system-ui,sans-serif}
 #fb *{box-sizing:border-box}
@@ -45,6 +45,16 @@
 #fb.kb #fb-marks,#fb.kb #fb-more{display:none}
 #fb.failed #fb-body{min-height:88px}
 #fb li button{display:flex;margin:6px 0 0}
+#fb h3{margin:0 0 4px;font-size:14px}
+#fb ul{list-style:none;margin:0 0 8px;padding:0}
+#fb #fb-shared{margin:0 0 6px;font-size:13px;color:#456}
+#fb #fb-mine li{margin:0 0 6px;padding:6px 10px;background:#fff;border:1px solid #9ab;white-space:normal}
+#fb #fb-mine li.fresh{border:2px solid #00665b;background:#fff8d6}
+#fb #fb-mine .reply{margin:4px 0 0;white-space:pre-wrap}
+#fb #fb-mine-note{flex:none;margin:0;padding:4px 12px;color:#8a1c13;border-bottom:1px solid #cdd}
+#fb #fb-mine-note:empty{display:none}
+#fb.has-mine #fb-body{min-height:96px}
+#fb.kb #fb-body{min-height:40px}
 @media (max-width:600px){#fb{left:8px;right:8px;bottom:8px;width:auto;max-width:none;max-height:60vh}}
 body.demo{padding-bottom:68px}
 body.demo aside[role=dialog]{padding-bottom:72px}
@@ -53,7 +63,7 @@ body.demo aside[role=dialog]{padding-bottom:72px}
 </head>
 <body>
 <div id="root"></div>
-<script type="module" src="app.js?v=1798214248646"></script>
+<script type="module" src="app.js?v=1798218422704"></script>
 <script>
 document.body.classList.add('demo');
 document.addEventListener('DOMContentLoaded', () => feedback(document.querySelector('meta[name=version]').content));
@@ -69,11 +79,16 @@ function feedback(version) {
   const panel = el('section', { id: 'fb', hidden: true });
   panel.setAttribute('role', 'region'); panel.setAttribute('aria-labelledby', 'fb-h');
   const min = button('fb-min', 'Свернуть');
-  const body = el('div', { id: 'fb-body' }, el('p', { textContent: 'Здравствуйте! Напишите, что неудобно, непонятно или чего не хватает.' }));
+  const hello = el('p', { textContent: 'Здравствуйте! Напишите, что неудобно, непонятно или чего не хватает.' });
+  const mineNote = el('p', { id: 'fb-mine-note' }); mineNote.setAttribute('role', 'status');
+  const mineList = el('ul', {});
+  const shared = el('p', { id: 'fb-shared', textContent: 'Ответ увидит любой, кто пользуется этим браузером.' });
+  const mine = el('div', { id: 'fb-mine', hidden: true }, el('h3', { textContent: 'Ваши отзывы' }), shared, mineList);
+  const body = el('div', { id: 'fb-body' }, hello, mine);
   const foot = el('div', { id: 'fb-foot' });
   const status = el('p', { id: 'fb-status' }); status.setAttribute('role', 'status');
   const care = el('p', { id: 'fb-care', textContent: 'Отзыв сохраняется: без паролей, реквизитов и личных данных.' });
-  panel.append(el('header', {}, el('h2', { id: 'fb-h', textContent: 'Отзыв о CRM' }), min), body, foot);
+  panel.append(el('header', {}, el('h2', { id: 'fb-h', textContent: 'Отзыв о CRM' }), min), mineNote, body, foot);
 
   const marks = el('div', { id: 'fb-marks', className: 'row' });
   marks.setAttribute('role', 'group'); marks.setAttribute('aria-label', 'Удобно ли пользоваться, от 1 до 5 (необязательно)');
@@ -120,7 +135,50 @@ function feedback(version) {
   let mark = '', photo = '', preparing = null, sending = false, picked = 0, editing = null;
   const messages = [];
   const unsent = () => messages.filter((m) => m.state !== 'sent');
-  const badge = () => { open.textContent = field.value.trim() || mark || photo || unsent().length ? 'Оставить отзыв · черновик' : 'Оставить отзыв'; };
+  // Ответы на отзывы. В этом браузере — только номер, ключ и когда прочитан ответ; текста отзыва нет.
+  const MINE = 'crm-fb-mine';
+  const STATES = { new: 'получен', doing: 'в работе', done: 'исправлено', declined: 'отклонён' };
+  const answers = new Map(), fresh = new Set();  // ответы приёмника и прочитанные в этом открытии окна
+  let spare = [], down = false, asking = false, askedAt = 0;
+  const isKey = (k) => typeof k === 'string' && /^[a-f0-9]{32}$/.test(k);
+  function stored() {
+    try { return JSON.parse(localStorage.getItem(MINE) || '[]').filter((x) => x && Number.isInteger(x.n) && x.n > 0 && isKey(x.k)).slice(-20); }
+    catch { return spare; }
+  }
+  function keep(list) {
+    spare = list.slice(-20);
+    try { localStorage.setItem(MINE, JSON.stringify(spare)); } catch {}
+  }
+  const unread = (x) => { const a = answers.get(x.n); return !!(a && a.reply && a.at > x.seen); };
+  const badge = () => {
+    open.textContent = stored().some(unread) ? 'Оставить отзыв · новый ответ'
+      : field.value.trim() || mark || photo || unsent().length ? 'Оставить отзыв · черновик' : 'Оставить отзыв';
+  };
+  function renderMine() {
+    const list = stored(), seen = !panel.hidden && !document.hidden;
+    let arrived = 0;
+    if (seen) {
+      for (const x of list) if (unread(x)) { x.seen = answers.get(x.n).at; fresh.add(x.n); arrived = arrived || x.n; }
+      if (arrived) keep(list);
+    }
+    mine.hidden = !list.length; hello.hidden = !!list.length;
+    panel.classList.toggle('has-mine', !!list.length);
+    const note = down && list.length ? 'Ответы сейчас недоступны' : '';
+    if (mineNote.textContent !== note) mineNote.textContent = note;
+    let target;
+    mineList.replaceChildren(...[...list].reverse().map((x) => {
+      const a = answers.get(x.n);
+      const news = fresh.has(x.n) && !!(a && a.reply);  // снятый ответ новым не числится
+      const head = ['№ ' + x.n, a && STATES[a.status], news && 'новый ответ'].filter(Boolean).join(' · ');
+      // Только textContent: ответ показывается как есть, без ссылок и разметки.
+      const item = el('li', { className: news ? 'fresh' : '' }, el('b', { textContent: head }),
+        ...(a && a.reply ? [el('p', { className: 'reply', textContent: a.reply })] : []));
+      if (x.n === arrived) target = item;
+      return item;
+    }));
+    if (target) body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - 4;
+    badge();
+  }
   function save() {
     try {
       sessionStorage.setItem(DRAFT, JSON.stringify({ text: field.value, mark, unsent: unsent().map(({ node, photo, state, ...rest }) => ({ ...rest, hadPhoto: rest.hadPhoto || !!photo })) }));
@@ -211,6 +269,11 @@ function feedback(version) {
     } catch {}
     if (answer && answer.ok === true && Number.isInteger(answer.number)) {
       if (editing === m) { if (same(m)) clear(); editing = null; }
+      if (isKey(answer.key)) {
+        keep([...stored().filter((x) => x.n !== answer.number), { n: answer.number, k: answer.key, seen: 0 }]);
+        answers.set(answer.number, { status: 'new', reply: '', at: 0 });
+        renderMine();
+      }
       m.state = 'sent'; m.number = answer.number; m.hadPhoto = m.hadPhoto || !!picture; m.photo = ''; m.lost = !!answer.photo_lost;
       say(`Отзыв принят, № ${m.number}. Спасибо` + (m.lost ? '. Снимок не сохранён: запас снимков закончился, текст получен.' : ''));
       show(m); broken(''); save();
@@ -221,6 +284,31 @@ function feedback(version) {
       show(m); broken(WHY[answer && answer.error] || ''); save();
     }
   }
+  async function ask() {
+    const list = stored();
+    if (!list.length || asking) return;
+    asking = true; askedAt = Date.now();
+    try {
+      const url = await receiver();
+      if (!url) throw new Error('нет адреса');
+      // Ключи — в теле запроса, не в адресе.
+      const request = async () => (await fetch(url + '/replies', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+        signal: AbortSignal.timeout(10000), body: JSON.stringify({ items: list.map((x) => ({ number: x.n, key: x.k })) }) })).json();
+      let data = await request();
+      // Приёмник держит одно место на адрес: соседняя вкладка могла занять его на миг.
+      if (data.error === 'busy') { await new Promise((r) => setTimeout(r, 1000)); data = await request(); }
+      if (data.ok !== true || !Array.isArray(data.replies)) throw new Error('отказ');
+      for (const x of list) answers.delete(x.n);
+      for (const r of data.replies) answers.set(r.number, { status: r.status, reply: typeof r.reply === 'string' ? r.reply : '', at: Number(r.at) || 0 });
+      down = false;
+    } catch { down = true; }
+    asking = false;
+    renderMine();
+  }
+  // Пока окно открыто — не чаще раза в 2 минуты; свёрнутое и скрытая вкладка не спрашивают.
+  const poll = () => { if (!panel.hidden && !document.hidden && Date.now() - askedAt >= 120000) ask(); };
+  setInterval(poll, 5000);
+  document.addEventListener('visibilitychange', () => { if (!panel.hidden && !document.hidden) { renderMine(); poll(); } });
   const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((n) => n.toString(16).padStart(2, '0')).join('');
   async function submit() {
     if (sending) return;
@@ -290,10 +378,11 @@ function feedback(version) {
   // Пока панель открыта, страницу можно прокрутить так, чтобы закрытые ею строки оказались выше неё.
   new ResizeObserver(() => { document.body.style.paddingBottom = panel.hidden ? '' : panel.offsetHeight + 24 + 'px'; }).observe(panel);
   // Панель не модальная: экран под ней работает, фокус не заперт.
-  const collapse = () => { panel.hidden = true; open.hidden = false; open.setAttribute('aria-expanded', 'false'); badge(); open.focus(); };
+  const collapse = () => { panel.hidden = true; open.hidden = false; open.setAttribute('aria-expanded', 'false'); fresh.clear(); renderMine(); open.focus(); };
   open.onclick = () => {
     panel.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true'); say(''); fit();
     receiver();  // заранее: адрес мог смениться
+    renderMine(); ask();
     (matchMedia('(pointer:fine)').matches ? field : min).focus();
   };
   min.onclick = collapse;
@@ -326,7 +415,7 @@ function feedback(version) {
     }
     broken('');
   } catch {}
-  badge();
+  renderMine(); ask();
 }
 </script>
 </body>
